@@ -1,0 +1,32 @@
+{
+  "id": "sonora",
+  "name": "Sonora",
+  "version": "1.0.0",
+  "summary": "One line about Sonora",
+  "description": "A longer description, in plain paragraphs.",
+  "category": "Productivity",
+  "kit": {
+    "abi": 1,
+    "minAPI": "1.30.0"
+  },
+  "minAppVersion": "15.3.0",
+  "capabilities": [],
+  "surfaces": [
+    "shelf-widget",
+    "live-activity"
+  ],
+  "icon": "Sonora.icon",
+  "creator": {
+    "name": "Your name",
+    "kind": "community",
+    "url": "https://example.com",
+    "avatar": "Creator.png",
+    "gitlab": "your-gitlab-username"
+  },
+  "source": {
+    "repository": "https://gitlab.com/droppyformac1/droplets/-/tree/main/droplets/sonora",
+    "license": "MIT"
+  },
+  "screenshots": [],
+  "keywords": []
+}

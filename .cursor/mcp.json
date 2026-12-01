@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "droppykit": {
+      "command": "/Users/yusuf/.local/share/droppykit/Scripts/droppykit",
+      "args": [
+        "mcp",
+        "--package",
+        "/Users/yusuf/dev/sonoraDroppy"
+      ]
+    }
+  }
+}
