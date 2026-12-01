@@ -17,9 +17,16 @@ let package = Package(
         .package(url: "https://gitlab.com/droppyformac1/droppykit.git", from: "1.30.0")
     ],
     targets: [
+        // Sonora's socket protocol, its models and the formatting the
+        // surfaces share: Foundation only, so it builds and tests without
+        // SwiftUI. `droppykit build` links it into the droplet.
+        .target(name: "SonoraCore"),
         .target(
             name: "Sonora",
-            dependencies: [.product(name: "DroppyKit", package: "droppykit")],
+            dependencies: [
+                "SonoraCore",
+                .product(name: "DroppyKit", package: "droppykit")
+            ],
             // Your own words. `droppykit build` compiles the catalog into the
             // bundle, where String(dropletLocalized:) and DropletText read
             // it; SwiftPM must not treat it as a resource of its own.

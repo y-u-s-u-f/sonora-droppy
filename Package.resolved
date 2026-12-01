@@ -1,0 +1,15 @@
+{
+  "originHash" : "48e8842fff5b83eb85c8f4e28aff321b67ca66dfb697d3f63193cdffb7059c5a",
+  "pins" : [
+    {
+      "identity" : "droppykit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://gitlab.com/droppyformac1/droppykit.git",
+      "state" : {
+        "revision" : "eb9982df52930de53da5879326c7bc123105f64e",
+        "version" : "1.30.0"
+      }
+    }
+  ],
+  "version" : 3
+}
