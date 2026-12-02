@@ -14,7 +14,7 @@ let package = Package(
     dependencies: [
         // The same version as kit.minAPI in droplet.json: the oldest DroppyKit
         // the droplet uses. `droppykit update --raise` moves both.
-        .package(url: "https://gitlab.com/droppyformac1/droppykit.git", from: "1.30.0")
+        .package(url: "https://gitlab.com/droppyformac1/droppykit.git", from: "1.31.0")
     ],
     targets: [
         // Sonora's socket protocol, its models and the formatting the
