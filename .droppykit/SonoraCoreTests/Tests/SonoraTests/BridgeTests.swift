@@ -218,7 +218,7 @@ struct BridgeTests {
         rig.droplet.playQueueItem(id: "missing")
         await settle()
         #expect(!rig.transport.requests.contains { if case .queue(.move) = $0 { true } else { false } })
-        #expect(rig.droplet.bridge.queueError == SonoraWireFailure.steeredReadOnly.errorDescription)
+        #expect(rig.droplet.bridge.queueError == .steeredReadOnly)
     }
 
     @Test func olderQueueReplyNeverOverwritesANewerOne() async throws {
@@ -485,6 +485,58 @@ struct BridgeTests {
         try await eventually { rig.transport.count(.lyrics) == 2 }
         rig.droplet.trackDidChange(DropletMediaTrack(title: "Song B"))
         #expect(await trackChangeTask.value == nil)
+    }
+
+    @Test func queuedFavoriteDoesNotLikeANewerTrack() async throws {
+        let songA = current(track("Song A"), state: .playing, liked: false)
+        let songB = current(track("Song B"), state: .playing, liked: false)
+        let rig = try Rig(handler: sonora(current: songA))
+        try await rig.connect(songA)
+        rig.transport.setHandler { request in
+            if request == .playback(.pause) {
+                try await Task.sleep(for: .milliseconds(120))
+                return .done
+            }
+            return try await sonora(current: songA)(request)
+        }
+        #expect(rig.droplet.performMediaTransport(.pause))
+        rig.droplet.setFavorite(true)
+        rig.transport.emit(songB)
+        try await eventually { rig.droplet.bridge.connection.current?.track.title == "Song B" }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(rig.transport.count(.like(.on)) == 0)
+        #expect(!rig.state.isFavorite)
+    }
+
+    @Test func delayedReconcilePreservesNewerShuffleEdit() async throws {
+        let initial = current(track("Song A"), shuffle: false)
+        let rig = try Rig(handler: sonora(current: initial))
+        try await rig.connect(initial)
+        rig.transport.setHandler { request in
+            if request == .playback(.currentTrack) {
+                try await Task.sleep(for: .milliseconds(120))
+                return .value(.current(initial))
+            }
+            return try await sonora(current: initial)(request)
+        }
+        rig.droplet.mediaSessionDidActivate(bundleIdentifier: "dev.nolight.sonora")
+        try await eventually { rig.transport.count(.playback(.currentTrack)) == 1 }
+        rig.droplet.setShuffle(true)
+        #expect(rig.state.isShuffleEnabled)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(rig.state.isShuffleEnabled)
+    }
+
+    @Test func whitespaceOnlyTitleNeverReturnsLyrics() async throws {
+        let rig = try Rig(handler: { request in
+            if case .lyrics = request {
+                return .value(.lyrics(lyrics(.ready, lines: [SonoraLyricsLine(startMs: 0, text: "x", romanized: nil)])))
+            }
+            return try await sonora(current: current(track("Song A")))(request)
+        })
+        try await rig.connect(current(track("Song A")))
+        #expect(await rig.droplet.fetchLyrics(for: DropletMediaTrack(title: "   ", artist: "Other")) == nil)
+        #expect(rig.transport.count(.lyrics) == 0)
     }
 }
 

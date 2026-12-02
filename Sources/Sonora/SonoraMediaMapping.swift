@@ -10,6 +10,68 @@ import DroppyKit
 import Foundation
 import SonoraCore
 
+enum SonoraQueueError: Equatable, Sendable {
+    case steeredReadOnly
+    case busy
+    case signedOut
+    case notRunning
+    case timedOut
+    case closed
+    case protocolMismatch(UInt32)
+    case malformed
+    case unexpectedReply
+    case failed
+
+    init(failure: SonoraWireFailure) {
+        switch failure {
+        case .steeredReadOnly: self = .steeredReadOnly
+        case .busy: self = .busy
+        case .signedOut: self = .signedOut
+        case .version(let version): self = .protocolMismatch(version)
+        case .malformed: self = .malformed
+        default: self = .failed
+        }
+    }
+
+    init(error: Error) {
+        switch error {
+        case SonoraClientError.notRunning: self = .notRunning
+        case SonoraClientError.timedOut: self = .timedOut
+        case SonoraClientError.closed: self = .closed
+        case SonoraClientError.protocolMismatch(let version): self = .protocolMismatch(version)
+        case SonoraClientError.malformed: self = .malformed
+        case SonoraClientError.unexpectedReply: self = .unexpectedReply
+        case let failure as SonoraWireFailure: self.init(failure: failure)
+        default: self = .failed
+        }
+    }
+
+    var localizedMessage: String {
+        switch self {
+        case .steeredReadOnly:
+            return String(dropletLocalized: "Another device has playback; its queue cannot be edited here.")
+        case .busy:
+            return String(dropletLocalized: "Sonora is busy; try again in a moment.")
+        case .signedOut:
+            return String(dropletLocalized: "No provider is signed in.")
+        case .notRunning:
+            return String(dropletLocalized: "Sonora is not running.")
+        case .timedOut:
+            return String(dropletLocalized: "Sonora did not answer in time.")
+        case .closed:
+            return String(dropletLocalized: "Sonora closed the connection without answering.")
+        case .protocolMismatch(let version):
+            return String(format: String(dropletLocalized: "Update Sonora (protocol %u is not supported)."), version)
+        case .malformed:
+            return String(dropletLocalized: "Sonora sent something this droplet cannot read.")
+        case .unexpectedReply:
+            return String(dropletLocalized: "Sonora answered with something else.")
+        case .failed:
+            return String(dropletLocalized: "Could not load Sonora\u{2019}s queue.")
+        }
+    }
+}
+
 enum SonoraMediaMapping {
     /// Droppy keeps at most 25 Playing Next rows.
     static let maxQueueRows = 25
@@ -93,12 +155,12 @@ enum SonoraMediaMapping {
         return plain.isEmpty ? nil : .plain(Array(plain))
     }
 
-    /// Whether Droppy's track is the one Sonora plays. The title decides;
-    /// MediaRemote may name only the primary artist where Sonora names them
-    /// all, so artists only need to share one name.
+    /// Whether Droppy's track is the one Sonora plays. A non-empty title must
+    /// match; MediaRemote may name only the primary artist where Sonora names
+    /// them all, so artists only need to share one name.
     static func tracksMatch(_ sonora: SonoraTrack, _ droppy: DropletMediaTrack) -> Bool {
         let title = normalized(droppy.title)
-        guard !title.isEmpty else { return true }
+        guard !title.isEmpty else { return false }
         guard normalized(sonora.title) == title else { return false }
         let artist = normalized(droppy.artist)
         let artists = sonora.artists.map(normalized).filter { !$0.isEmpty }
@@ -110,7 +172,7 @@ enum SonoraMediaMapping {
         connection: SonoraConnectionState,
         queue: SonoraQueueSnapshot?,
         isLoadingQueue: Bool,
-        queueError: String?,
+        queueError: SonoraQueueError?,
         includeSuggested: Bool
     ) -> DropletMediaPlayerState {
         let current = connection.current
@@ -127,7 +189,7 @@ enum SonoraMediaMapping {
         )
     }
 
-    private static func queueStatus(_ connection: SonoraConnectionState, queueError: String?) -> String? {
+    private static func queueStatus(_ connection: SonoraConnectionState, queueError: SonoraQueueError?) -> String? {
         switch connection {
         case .disconnected:
             return String(dropletLocalized: "Sonora is not running.")
@@ -138,7 +200,7 @@ enum SonoraMediaMapping {
         case .protocolMismatch(let version):
             return String(format: String(dropletLocalized: "Update Sonora (protocol %u is not supported)."), version)
         case .idle, .loaded:
-            return queueError
+            return queueError?.localizedMessage
         }
     }
 

@@ -4,10 +4,16 @@
     "Allow network access in Sonora’s settings." : {
 
     },
+    "Another device has playback; its queue cannot be edited here." : {
+
+    },
     "Connected" : {
 
     },
     "Connection" : {
+
+    },
+    "Could not load Sonora’s queue." : {
 
     },
     "Direct playback controls" : {
@@ -23,6 +29,9 @@
 
     },
     "No network access" : {
+
+    },
+    "No provider is signed in." : {
 
     },
     "Not running" : {
@@ -46,10 +55,25 @@
     "Shows Sonora’s autoplay suggestions in Playing Next." : {
 
     },
+    "Sonora answered with something else." : {
+
+    },
+    "Sonora closed the connection without answering." : {
+
+    },
+    "Sonora did not answer in time." : {
+
+    },
+    "Sonora is busy; try again in a moment." : {
+
+    },
     "Sonora is not running." : {
 
     },
     "Sonora lyrics" : {
+
+    },
+    "Sonora sent something this droplet cannot read." : {
 
     },
     "Suggested tracks in queue" : {

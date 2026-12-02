@@ -122,7 +122,8 @@ struct MediaMappingTests {
         #expect(SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: " song title ", artist: "Main")))
         #expect(SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: "Song Title", artist: "Main, Featured")))
         #expect(SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: "Song Title")))
-        #expect(SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: "")))
+        #expect(!SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: "")))
+        #expect(!SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: "   ", artist: "Someone Else")))
         #expect(!SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: "Other", artist: "Main")))
         #expect(!SonoraMediaMapping.tracksMatch(sonora, DropletMediaTrack(title: "Song Title", artist: "Someone Else")))
     }
@@ -131,7 +132,7 @@ struct MediaMappingTests {
         let playing = current(track("S", cover: "https://lh3.googleusercontent.com/a=w60-h60"),
                               shuffle: true, repeatMode: .one, liked: true)
         let state = SonoraMediaMapping.makeState(connection: .loaded(playing), queue: queue([entry("A", uid: "a")]),
-                                                 isLoadingQueue: true, queueError: "ignored", includeSuggested: true)
+                                                 isLoadingQueue: true, queueError: .busy, includeSuggested: true)
         #expect(state.isFavorite && state.isShuffleEnabled)
         #expect(state.repeatMode == .one)
         #expect(state.queue.map(\.id) == ["a"])
@@ -142,15 +143,16 @@ struct MediaMappingTests {
     }
 
     @Test func emptyQueueSaysWhy() {
-        func message(_ connection: SonoraConnectionState, _ error: String? = nil) -> String? {
+        func message(_ connection: SonoraConnectionState, _ error: SonoraQueueError? = nil) -> String? {
             SonoraMediaMapping.makeState(connection: connection, queue: nil, isLoadingQueue: false,
                                          queueError: error, includeSuggested: true).queueStatusMessage
         }
         #expect(message(.disconnected) == "Sonora is not running.")
         #expect(message(.networkNotGranted) == "Allow network access in Sonora\u{2019}s settings.")
+        #expect(message(.mediaAccessNotGranted) == nil)
         #expect(message(.protocolMismatch(9)) == "Update Sonora (protocol 9 is not supported).")
         #expect(message(.idle) == nil)
-        #expect(message(.loaded(current()), "Sonora is busy") == "Sonora is busy")
+        #expect(message(.loaded(current()), .busy) == SonoraQueueError.busy.localizedMessage)
         #expect(SonoraMediaMapping.makeState(connection: .idle, queue: nil, isLoadingQueue: false, queueError: nil,
                                              includeSuggested: true) == DropletMediaPlayerState.empty)
     }

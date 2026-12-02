@@ -18,7 +18,21 @@ final class SonoraBridge: ObservableObject {
     @Published private(set) var connection: SonoraConnectionState = .disconnected
     @Published private(set) var queue: SonoraQueueSnapshot?
     @Published private(set) var isLoadingQueue = false
-    @Published private(set) var queueError: String?
+    @Published private(set) var queueError: SonoraQueueError?
+
+    private struct ControlRevisions {
+        var favorite: UInt64 = 0
+        var shuffle: UInt64 = 0
+        var repeatMode: UInt64 = 0
+        var playback: UInt64 = 0
+
+        mutating func advanceAll() {
+            favorite &+= 1
+            shuffle &+= 1
+            repeatMode &+= 1
+            playback &+= 1
+        }
+    }
 
     let mediaStateSubject = CurrentValueSubject<DropletMediaPlayerState, Never>(.empty)
 
@@ -48,10 +62,7 @@ final class SonoraBridge: ObservableObject {
     /// Moves on every track, session, idle, or lifecycle boundary so in-flight
     /// lyrics requests never return obsolete lines.
     private var lyricsEpoch: UInt64 = 0
-    private var favoriteRevision: UInt64 = 0
-    private var shuffleRevision: UInt64 = 0
-    private var repeatRevision: UInt64 = 0
-    private var playbackRevision: UInt64 = 0
+    private var controlRevisions = ControlRevisions()
 
     init(transport: any SonoraTransporting = SonoraSocketClient(), retryDelay: Duration = .seconds(3)) {
         self.transport = transport
@@ -80,10 +91,7 @@ final class SonoraBridge: ObservableObject {
         watchGeneration &+= 1
         watchEventRevision &+= 1
         lyricsEpoch &+= 1
-        favoriteRevision &+= 1
-        shuffleRevision &+= 1
-        repeatRevision &+= 1
-        playbackRevision &+= 1
+        controlRevisions.advanceAll()
         self.host = host
         guard hasMediaGrant else {
             connection = .mediaAccessNotGranted
@@ -107,10 +115,7 @@ final class SonoraBridge: ObservableObject {
         watchEventRevision &+= 1
         queueRefreshGeneration &+= 1
         lyricsEpoch &+= 1
-        favoriteRevision &+= 1
-        shuffleRevision &+= 1
-        repeatRevision &+= 1
-        playbackRevision &+= 1
+        controlRevisions.advanceAll()
         watchTask?.cancel()
         watchTask = nil
         queueRefreshTask?.cancel()
@@ -142,7 +147,14 @@ final class SonoraBridge: ObservableObject {
         if connection.isConnected {
             let expectedWatch = watchEventRevision
             let expectedActivation = activationGeneration
-            perform { await $0.reconcile(expectedWatchRevision: expectedWatch, expectedActivation: expectedActivation) }
+            let expectedRevisions = controlRevisions
+            perform {
+                await $0.reconcile(
+                    expectedWatchRevision: expectedWatch,
+                    expectedActivation: expectedActivation,
+                    expectedRevisions: expectedRevisions
+                )
+            }
             refreshQueue()
         } else {
             restartWatch()
@@ -230,16 +242,20 @@ final class SonoraBridge: ObservableObject {
 
     func setFavorite(_ isFavorite: Bool) {
         guard canControlMedia, let target = connection.current else { return }
-        favoriteRevision &+= 1
-        let revision = favoriteRevision
+        controlRevisions.favorite &+= 1
+        let revisions = controlRevisions
         let watchRev = watchEventRevision
         let activation = activationGeneration
         optimistically { $0.liked = isFavorite }
         editControl { bridge in
+            guard bridge.activationGeneration == activation,
+                  let live = bridge.connection.current,
+                  Self.isSameTrack(live, target)
+            else { return }
             let reply = await bridge.request(.like(isFavorite ? .on : .off))
             guard !Task.isCancelled,
                   bridge.activationGeneration == activation,
-                  bridge.favoriteRevision == revision,
+                  bridge.controlRevisions.favorite == revisions.favorite,
                   bridge.watchEventRevision == watchRev
             else { return }
             switch reply {
@@ -248,7 +264,11 @@ final class SonoraBridge: ObservableObject {
             case .some:
                 break
             case nil:
-                await bridge.reconcile(expectedWatchRevision: watchRev, expectedActivation: activation)
+                await bridge.reconcile(
+                    expectedWatchRevision: watchRev,
+                    expectedActivation: activation,
+                    expectedRevisions: revisions
+                )
             }
         }
     }
@@ -259,8 +279,8 @@ final class SonoraBridge: ObservableObject {
 
     func setShuffle(_ isEnabled: Bool) {
         guard canControlMedia else { return }
-        shuffleRevision &+= 1
-        let revision = shuffleRevision
+        controlRevisions.shuffle &+= 1
+        let revisions = controlRevisions
         let watchRev = watchEventRevision
         let activation = activationGeneration
         optimistically { $0.shuffle = isEnabled }
@@ -269,10 +289,14 @@ final class SonoraBridge: ObservableObject {
             guard reply == nil,
                   !Task.isCancelled,
                   bridge.activationGeneration == activation,
-                  bridge.shuffleRevision == revision,
+                  bridge.controlRevisions.shuffle == revisions.shuffle,
                   bridge.watchEventRevision == watchRev
             else { return }
-            await bridge.reconcile(expectedWatchRevision: watchRev, expectedActivation: activation)
+            await bridge.reconcile(
+                expectedWatchRevision: watchRev,
+                expectedActivation: activation,
+                expectedRevisions: revisions
+            )
         }
     }
 
@@ -284,8 +308,8 @@ final class SonoraBridge: ObservableObject {
 
     func setRepeatMode(_ mode: DropletMediaRepeatMode) {
         guard canControlMedia else { return }
-        repeatRevision &+= 1
-        let revision = repeatRevision
+        controlRevisions.repeatMode &+= 1
+        let revisions = controlRevisions
         let watchRev = watchEventRevision
         let activation = activationGeneration
         let sonoraMode = SonoraMediaMapping.mapRepeatMode(mode)
@@ -295,10 +319,14 @@ final class SonoraBridge: ObservableObject {
             guard reply == nil,
                   !Task.isCancelled,
                   bridge.activationGeneration == activation,
-                  bridge.repeatRevision == revision,
+                  bridge.controlRevisions.repeatMode == revisions.repeatMode,
                   bridge.watchEventRevision == watchRev
             else { return }
-            await bridge.reconcile(expectedWatchRevision: watchRev, expectedActivation: activation)
+            await bridge.reconcile(
+                expectedWatchRevision: watchRev,
+                expectedActivation: activation,
+                expectedRevisions: revisions
+            )
         }
     }
 
@@ -336,11 +364,11 @@ final class SonoraBridge: ObservableObject {
         case .success(.value(.queue(let snapshot))):
             queue = snapshot
         case .success(.failed(let failure)):
-            queueError = failure.errorDescription
+            queueError = SonoraQueueError(failure: failure)
         case .success:
-            queueError = SonoraClientError.unexpectedReply.errorDescription
+            queueError = .unexpectedReply
         case .failure(let error):
-            queueError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            queueError = SonoraQueueError(error: error)
         }
         isLoadingQueue = false
         publishMediaState()
@@ -367,7 +395,7 @@ final class SonoraBridge: ObservableObject {
         guard let queue else { return false }
         if queue.upcoming.contains(where: { $0.uid == id }) { return true }
         if !queue.isEditable {
-            queueError = SonoraWireFailure.steeredReadOnly.errorDescription
+            queueError = .steeredReadOnly
             publishMediaState()
         }
         return false
@@ -427,8 +455,8 @@ final class SonoraBridge: ObservableObject {
     }
 
     private func sendPlaybackState(_ command: SonoraPlaybackCommand, optimistic: (inout SonoraCurrent) -> Void) {
-        playbackRevision &+= 1
-        let revision = playbackRevision
+        controlRevisions.playback &+= 1
+        let revisions = controlRevisions
         let watchRev = watchEventRevision
         let activation = activationGeneration
         optimistically(optimistic)
@@ -437,10 +465,14 @@ final class SonoraBridge: ObservableObject {
             guard reply == nil,
                   !Task.isCancelled,
                   bridge.activationGeneration == activation,
-                  bridge.playbackRevision == revision,
+                  bridge.controlRevisions.playback == revisions.playback,
                   bridge.watchEventRevision == watchRev
             else { return }
-            await bridge.reconcile(expectedWatchRevision: watchRev, expectedActivation: activation)
+            await bridge.reconcile(
+                expectedWatchRevision: watchRev,
+                expectedActivation: activation,
+                expectedRevisions: revisions
+            )
         }
     }
 
@@ -530,13 +562,36 @@ final class SonoraBridge: ObservableObject {
 
     /// Replaces an optimistic change that did not go through with what
     /// Sonora really has, unless the watch already delivered a newer state.
-    private func reconcile(expectedWatchRevision: UInt64, expectedActivation: UInt64) async {
-        guard case .value(.current(let current)) = await request(.playback(.currentTrack)) else { return }
+    /// Any control edited after reconciliation began keeps its newer value.
+    private func reconcile(
+        expectedWatchRevision: UInt64,
+        expectedActivation: UInt64,
+        expectedRevisions: ControlRevisions
+    ) async {
+        guard case .value(.current(let fetched)) = await request(.playback(.currentTrack)) else { return }
         guard !Task.isCancelled,
               activationGeneration == expectedActivation,
               watchEventRevision == expectedWatchRevision,
               canReadMedia
         else { return }
+        guard var current = fetched else {
+            apply(nil, fromWatch: false)
+            return
+        }
+        if let existing = connection.current {
+            if controlRevisions.favorite != expectedRevisions.favorite, Self.isSameTrack(current, existing) {
+                current.liked = existing.liked
+            }
+            if controlRevisions.shuffle != expectedRevisions.shuffle {
+                current.shuffle = existing.shuffle
+            }
+            if controlRevisions.repeatMode != expectedRevisions.repeatMode {
+                current.repeatMode = existing.repeatMode
+            }
+            if controlRevisions.playback != expectedRevisions.playback {
+                current.state = existing.state
+            }
+        }
         apply(current, fromWatch: false)
     }
 
