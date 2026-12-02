@@ -1,8 +1,8 @@
 # Sonora
 
-Control the Sonora music app from Droppy's shelf: the cover, the track, the
-playhead and the synced lyric line sit beside the notch, and a panel holds the
-queue, the full lyrics, search and the rest of Sonora's controls. It needs
+Control the Sonora music app with Droppy's own media player. The Music widget,
+the Floating Liquid Player, the Lock Screen Expanded Stage, Lyrics and the
+Companion app treat Sonora like a built-in player. It needs
 [Sonora](https://github.com/sonorahq/sonora) running on the same Mac.
 
 A Droplet for [Droppy](https://getdroppy.app), built with
@@ -10,70 +10,45 @@ A Droplet for [Droppy](https://getdroppy.app), built with
 
 ## What it does
 
-- **Now playing on the shelf.** The cover, title, artist and where the music
-  comes from, a playhead you can click or drag to seek, and previous, play or
-  pause and next. Alone on the shelf it adds two controls you pick (like,
-  shuffle, repeat, mute, queue or lyrics); beside other widgets it keeps to the
-  transport.
-- **The synced lyric line.** The line playing now replaces the source line
-  under the artist while the track has synced lyrics.
-- **A panel beside the notch.** Queue, Lyrics, Search and More, from the
-  widget's options button or a shortcut:
-  - Queue: what plays next. Play a track now, move it next, remove it or
-    clear the queue (Droppy asks first).
-  - Lyrics: every line, following the song. Click a line to play from it.
-  - Search: songs, albums, artists or playlists from Sonora's current
-    provider. Play a result now, next or at the end of the queue.
-  - More: volume and mute, shuffle and repeat, switching between the
-    providers you signed in to, and listen-together sessions (host, join with
-    a code, copy the code, leave).
-- **The options button.** Like, shuffle, repeat, add the track to one of your
-  playlists, switch provider, open Sonora, open this page.
-- **Optional extras, all off until you switch them on:** a live activity
-  beside the notch, a line on the lock screen and a tile in Droppy's Command
-  Center. Short notch confirmations for likes, shuffle, repeat and queue
-  changes are on, and switch off on this droplet's page.
-- **Shortcuts.** Play or pause, next track, like, and the panel. None has
-  keys until you pick them on Droppy's Shortcuts page.
-- **Links.** `droppy://droplet/sonora/toggle` (also `play`, `pause`, `next`,
-  `prev`, `like`, `shuffle`, `repeat`, `queue`, `lyrics`, `providers`, and
-  `search?q=words`) for Shortcuts, scripts and other apps.
-- **Tools for AI assistants.** Droppy's MCP server offers what is playing,
-  playback control, the queue, search and providers to an assistant you
-  connect to Droppy.
+- **Like, shuffle and repeat.** Droppy's buttons show Sonora's state and change
+  it in Sonora. Repeat cycles off, all and one.
+- **Playing Next.** Sonora's upcoming queue, up to 25 tracks with their covers.
+  Jump to a track or move it up next. While another device steers playback,
+  the queue is shown but cannot be edited.
+- **Lyrics.** Sonora's synced lyrics for the track playing now. When Sonora has
+  none, Droppy looks them up on LRCLIB as it does for any player.
+- **Direct playback controls.** Play, pause, skip and seek go straight to
+  Sonora over its socket. Switch this off and Droppy sends them through macOS
+  media controls instead.
+- **Sharp covers.** YouTube Music covers are asked for at a higher resolution
+  than the thumbnail Sonora reports.
 
 ## How to use it
 
 1. Install and open Sonora.
-2. Open the shelf, press the grid button and pick Sonora.
-3. Open the options button on the widget for the queue, lyrics and search.
+2. Play something. Droppy's media player picks Sonora up like any other player.
 
 ## Settings
 
-- **Sonora:** whether the droplet reaches Sonora, with a button to open it.
-- **Left control, Right control:** the two controls beside play and pause when
-  the widget is alone.
-- **Lyric line:** shows the synced line playing now under the artist.
-- **Provider:** names the service that plays the track.
-- **Live activity, Action HUDs, Lock screen, Command Center:** where else
-  Sonora shows up.
-- **Keyboard shortcuts:** opens Droppy's Shortcuts page to pick the keys.
+- **Connection:** whether the droplet reaches Sonora, with a button to open it,
+  and the provider playing now.
+- **Sonora lyrics:** uses Sonora's lyrics before LRCLIB.
+- **Suggested tracks in queue:** shows Sonora's autoplay suggestions in
+  Playing Next.
+- **Direct playback controls:** sends play, skip and seek over Sonora's socket
+  instead of macOS media controls.
 
 ## Privacy
 
 The droplet talks to the Sonora app on this Mac through Sonora's own local
-socket, and stores only the settings above, in Droppy's preferences. Nothing
-is sent anywhere by the droplet except requests for the cover art Sonora
-names, which go to the provider that hosts it.
+socket, and stores only the settings above, in Droppy's preferences. It sends
+nothing anywhere itself. Droppy loads the cover art Sonora names from the
+provider that hosts it.
 
-- `network-client`: Sonora's local socket and the cover art.
-- `expanded-surface`: the panel with the queue, lyrics, search and more.
-- `hud`: the confirmations after an action you took.
-- `global-shortcuts`: the shortcuts you assign.
-- `menu-bar`: the Command Center tile, when switched on.
-- `lock-screen`: the lock screen line, when switched on.
-- `shelf-write`: lets the panel's search field take your typing.
-- `clipboard-write`: copies a session code or a link when you ask.
+- `network-client`: Sonora's local socket.
+- `media-read`: Sonora's queue and lyrics in Droppy's media player.
+- `media-transport`: Droppy's like, shuffle, repeat, queue and playback
+  controls acting on Sonora.
 
 ## Credits
 
