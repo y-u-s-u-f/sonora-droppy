@@ -15,6 +15,7 @@ enum SonoraMediaMapping {
     static let maxQueueRows = 25
     /// Droppy keeps at most 1,000 lyric lines.
     static let maxLyricLines = 1_000
+    private static let loopbackHosts: Set<String> = ["127.0.0.1", "localhost", "::1", "[::1]"]
 
     /// Droppy loads artwork only from `https`, `file` or loopback `http`.
     /// Google's image server takes its size in the URL (`=w120-h120`), so a
@@ -29,8 +30,8 @@ enum SonoraMediaMapping {
         case "file":
             return url
         case "http":
-            let loopback: Set<String> = ["127.0.0.1", "localhost", "::1", "[::1]"]
-            return url.host.map { loopback.contains($0.lowercased()) } == true ? url : nil
+            guard let host = url.host?.lowercased(), loopbackHosts.contains(host) else { return nil }
+            return url
         default:
             return nil
         }

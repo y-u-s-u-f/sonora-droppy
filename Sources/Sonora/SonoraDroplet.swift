@@ -80,7 +80,6 @@ extension SonoraDroplet: MediaPlayerIntegrating {
     }
 
     public func mediaSessionDidActivate(bundleIdentifier: String) { bridge.mediaSessionDidActivate() }
-    public func mediaSessionDidDeactivate() {}
     public func trackDidChange(_ track: DropletMediaTrack) { bridge.trackDidChange() }
     public func toggleFavorite() { bridge.toggleFavorite() }
     public func setFavorite(_ isFavorite: Bool) { bridge.setFavorite(isFavorite) }
