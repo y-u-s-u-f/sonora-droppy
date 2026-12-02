@@ -131,9 +131,4 @@ struct FormattingTests {
         switched.provider = "spotify"
         #expect(switched.contextKey != sampleCurrent.contextKey)
     }
-
-    @Test func accessoryAndTabsAreStable() {
-        #expect(SonoraAccessoryAction.allCases.map(\.rawValue) == ["like", "shuffle", "repeatMode", "mute", "queue", "lyrics"])
-        #expect(SonoraExpandedTab.allCases.map(\.title) == ["Queue", "Lyrics", "Search", "More"])
-    }
 }

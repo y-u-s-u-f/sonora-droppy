@@ -2,8 +2,8 @@
   "id": "sonora",
   "name": "Sonora",
   "version": "1.0.0",
-  "summary": "Sonora's player, queue and lyrics on the notch",
-  "description": "Plays, skips, likes and seeks Sonora from Droppy's shelf, with the cover, the playhead and the synced lyric line beside the notch.\n\nA panel opens the queue, the full synced lyrics, search across Sonora's current provider, the volume, shuffle and repeat, provider switching and listen-together sessions. A live activity, a lock screen line, a Command Center tile, action HUDs, global shortcuts, droppy:// links and MCP tools are there too; the ones that stay on screen start off.\n\nTalks to the Sonora app on this Mac over its local socket. Nothing leaves the Mac except the cover art Sonora points at.",
+  "summary": "Connects Sonora to Droppy's built-in media player",
+  "description": "Plugs the Sonora app into Droppy's own media player, so the Music widget, the Floating Liquid Player, the Lock Screen Expanded Stage and the Companion app control Sonora like a built-in player.\n\nLike, shuffle and repeat (including repeat one) follow Sonora. Playing Next shows Sonora's upcoming queue, with an option to hide its autoplay suggestions, and lets you jump to a track or move it up next. Lyrics come from Sonora's synced lyrics first, and Droppy falls back to LRCLIB when Sonora has none. Play, pause, skip and seek go straight to Sonora unless you switch that off.\n\nTalks to the Sonora app on this Mac over its local socket. Nothing leaves the Mac except the cover art Sonora points at.",
   "category": "Media",
   "kit": {
     "abi": 1,
@@ -12,33 +12,17 @@
   "minAppVersion": "17.0.0",
   "minMacOS": "14.0",
   "capabilities": [
-    "expanded-surface",
-    "hud",
-    "network-client",
-    "global-shortcuts",
-    "menu-bar",
-    "lock-screen",
-    "shelf-write",
-    "clipboard-write"
+    "media-read",
+    "media-transport",
+    "network-client"
   ],
   "capabilityReasons": {
-    "expanded-surface": "Opens the queue, lyrics, search and more beside the notch.",
-    "hud": "Confirms a like, shuffle, repeat or queue change you made. Switch it off in Settings.",
-    "network-client": "Talks to the Sonora app on this Mac over its local socket and downloads the cover art it names.",
-    "global-shortcuts": "Play or pause, next track, like, and the panel, on keys you pick. None is set for you.",
-    "menu-bar": "A Sonora tile in the Command Center, when you switch it on.",
-    "lock-screen": "The track on the lock screen, when you switch it on.",
-    "shelf-write": "Lets the search field in the panel take your typing.",
-    "clipboard-write": "Copies a listen-together code or a search result's link when you ask."
+    "media-read": "Shows Sonora's queue and synced lyrics in Droppy's media player.",
+    "media-transport": "Lets Droppy's media controls like, shuffle, repeat, skip and reorder the queue in Sonora.",
+    "network-client": "Talks to the Sonora app on this Mac over its local socket."
   },
   "surfaces": [
-    "shelf-widget",
-    "expanded-surface",
-    "live-activity",
-    "lock-screen-status",
-    "menu-bar-extra",
-    "settings-pane",
-    "hud"
+    "settings-pane"
   ],
   "icon": "Sonora.icon",
   "creator": {

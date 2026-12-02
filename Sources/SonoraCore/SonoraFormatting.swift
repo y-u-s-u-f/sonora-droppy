@@ -130,64 +130,6 @@ public enum SonoraFormatting {
     }
 }
 
-// MARK: - Settings and navigation
-
-/// What the transport row's two outer buttons do. The user picks one for
-/// each side in Settings.
-public enum SonoraAccessoryAction: String, Codable, Sendable, CaseIterable, Identifiable {
-    case like, shuffle, repeatMode, mute, queue, lyrics
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .like: return "Like"
-        case .shuffle: return "Shuffle"
-        case .repeatMode: return "Repeat"
-        case .mute: return "Mute"
-        case .queue: return "Queue"
-        case .lyrics: return "Lyrics"
-        }
-    }
-
-    /// The symbol in Settings, where no state is shown.
-    public var systemImage: String {
-        switch self {
-        case .like: return "heart"
-        case .shuffle: return "shuffle"
-        case .repeatMode: return "repeat"
-        case .mute: return "speaker.slash"
-        case .queue: return "list.bullet"
-        case .lyrics: return "quote.bubble"
-        }
-    }
-}
-
-/// The expanded surface's sections.
-public enum SonoraExpandedTab: String, Codable, Sendable, CaseIterable, Identifiable {
-    case queue, lyrics, search, controls
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .queue: return "Queue"
-        case .lyrics: return "Lyrics"
-        case .search: return "Search"
-        case .controls: return "More"
-        }
-    }
-
-    public var systemImage: String {
-        switch self {
-        case .queue: return "list.bullet"
-        case .lyrics: return "quote.bubble"
-        case .search: return "magnifyingglass"
-        case .controls: return "slider.horizontal.3"
-        }
-    }
-}
-
 /// Where the droplet stands with Sonora. One value, so no surface can show a
 /// track while another says Sonora is gone.
 public enum SonoraConnectionState: Sendable, Equatable {
