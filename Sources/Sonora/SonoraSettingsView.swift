@@ -18,42 +18,42 @@ struct SonoraSettingsView: View {
         let preferences = bridge.preferences
         DropletSettingsPane {
             DropletSettingsCard {
-                DropletControlRow(title: "Connection", icon: "music.note") {
+                DropletControlRow(title: String(dropletLocalized: "Connection"), icon: "music.note") {
                     HStack(spacing: DroppySpacing.sm) {
                         DropletValuePill(text: connectionText)
                         if bridge.connection == .disconnected {
-                            Button("Open Sonora") { bridge.launchSonora() }
+                            Button(String(dropletLocalized: "Open Sonora")) { bridge.launchSonora() }
                                 .buttonStyle(.bordered)
                         }
                     }
                 }
                 if let provider = bridge.connection.current?.provider, !provider.isEmpty {
-                    DropletControlRow(title: "Provider", icon: SonoraFormatting.providerSymbol(provider)) {
+                    DropletControlRow(title: String(dropletLocalized: "Provider"), icon: SonoraFormatting.providerSymbol(provider)) {
                         DropletValuePill(text: SonoraFormatting.providerDisplayName(provider))
                     }
                 }
             }
 
             DropletSettingsSection {
-                settingsSectionHeader("Media player")
+                settingsSectionHeader(LocalizedStringKey(String(dropletLocalized: "Media player")))
             } content: {
                 DropletSettingsCard {
                     DropletToggleRow(
-                        title: "Sonora lyrics",
+                        title: String(dropletLocalized: "Sonora lyrics"),
                         icon: "quote.bubble",
-                        subtitle: "Uses synced lyrics from Sonora before falling back to LRCLIB.",
+                        subtitle: String(dropletLocalized: "Uses synced lyrics from Sonora before falling back to LRCLIB."),
                         isOn: preferences.binding(.useSonoraLyrics)
                     )
                     DropletToggleRow(
-                        title: "Suggested tracks in queue",
+                        title: String(dropletLocalized: "Suggested tracks in queue"),
                         icon: "sparkles",
-                        subtitle: "Shows Sonora\u{2019}s autoplay suggestions in Playing Next.",
+                        subtitle: String(dropletLocalized: "Shows Sonora\u{2019}s autoplay suggestions in Playing Next."),
                         isOn: preferences.binding(.includeSuggestedInQueue)
                     )
                     DropletToggleRow(
-                        title: "Direct playback controls",
+                        title: String(dropletLocalized: "Direct playback controls"),
                         icon: "playpause",
-                        subtitle: "Sends play, skip and seek over Sonora\u{2019}s socket instead of MediaRemote.",
+                        subtitle: String(dropletLocalized: "Sends play, skip and seek over Sonora\u{2019}s socket instead of MediaRemote."),
                         isOn: preferences.binding(.useDirectTransport)
                     )
                 }
@@ -63,11 +63,13 @@ struct SonoraSettingsView: View {
 
     private var connectionText: String {
         switch bridge.connection {
-        case .disconnected: return "Not running"
-        case .protocolMismatch: return "Needs an update"
-        case .networkNotGranted: return "No network access"
-        case .idle: return "Connected"
-        case .loaded(let current): return current.isPlaying ? "Playing" : "Paused"
+        case .disconnected: return String(dropletLocalized: "Not running")
+        case .protocolMismatch: return String(dropletLocalized: "Needs an update")
+        case .networkNotGranted: return String(dropletLocalized: "No network access")
+        case .mediaAccessNotGranted: return String(dropletLocalized: "No media access")
+        case .idle: return String(dropletLocalized: "Connected")
+        case .loaded(let current):
+            return current.isPlaying ? String(dropletLocalized: "Playing") : String(dropletLocalized: "Paused")
         }
     }
 }

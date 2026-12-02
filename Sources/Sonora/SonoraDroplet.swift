@@ -63,7 +63,7 @@ extension SonoraDroplet: MediaPlayerIntegrating {
     public var mediaPlayerDescriptor: DropletMediaPlayerDescriptor {
         DropletMediaPlayerDescriptor(
             displayName: "Sonora",
-            bundleIdentifiers: ["dev.nolight.sonora", "dev.nolight.sonora.dev"],
+            bundleIdentifiers: ["dev.nolight.sonora"],
             capabilities: [
                 .favorite, .shuffle, .repeatMode, .repeatOne,
                 .queue, .queuePlayItem, .queuePromoteNext,

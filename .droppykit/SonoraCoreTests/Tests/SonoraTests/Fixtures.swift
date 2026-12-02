@@ -110,11 +110,16 @@ struct Rig {
     }
 
     /// Connects: waits for the watch, emits `current`, and waits for the
-    /// first queue read to land.
+    /// first queue read to complete.
     func connect(_ current: SonoraCurrent?) async throws {
         try await eventually { transport.watchCount > 0 }
+        let snapshotsBefore = transport.count(.queue(.snapshot))
         transport.emit(current)
-        try await eventually { droplet.bridge.connection.isConnected && !droplet.bridge.isLoadingQueue }
+        try await eventually {
+            droplet.bridge.connection.isConnected
+                && transport.count(.queue(.snapshot)) > snapshotsBefore
+                && !droplet.bridge.isLoadingQueue
+        }
     }
 }
 

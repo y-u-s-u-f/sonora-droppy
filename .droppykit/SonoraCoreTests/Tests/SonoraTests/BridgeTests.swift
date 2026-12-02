@@ -171,13 +171,39 @@ struct BridgeTests {
         rig.droplet.playQueueItem(id: "b")
         #expect(rig.droplet.performMediaTransport(.nextTrack))
         rig.droplet.promoteQueueItemToNext(id: "a")
-        try await eventually(timeout: .seconds(3)) { rig.transport.requests.count - before == 7 }
+        func mutations() -> [SonoraRequest] {
+            rig.transport.requests.dropFirst(before).filter { $0 != .queue(.snapshot) }
+        }
+        try await eventually(timeout: .seconds(3)) { mutations().count == 4 }
 
-        #expect(Array(rig.transport.requests.dropFirst(before)) == [
-            .queue(.move(uid: "b", gap: 0)), .playback(.next), .queue(.snapshot),
-            .playback(.next), .queue(.snapshot),
-            .queue(.move(uid: "a", gap: 0)), .queue(.snapshot),
+        #expect(mutations() == [
+            .queue(.move(uid: "b", gap: 0)),
+            .playback(.next),
+            .playback(.next),
+            .queue(.move(uid: "a", gap: 0)),
         ])
+        try await eventually { !rig.droplet.bridge.isLoadingQueue }
+    }
+
+    @Test func slowQueueSnapshotDoesNotBlockNextTransportCommand() async throws {
+        let rig = try Rig(handler: sonora(queue: queue([entry("A", uid: "a")])))
+        try await rig.connect(current())
+        rig.transport.setHandler { request in
+            if case .queue(.snapshot) = request {
+                try await Task.sleep(for: .seconds(5))
+                return .value(.queue(queue([])))
+            }
+            return .done
+        }
+        let before = rig.transport.requests.count
+
+        #expect(rig.droplet.performMediaTransport(.nextTrack))
+        try await eventually { rig.transport.requests.dropFirst(before).contains(.queue(.snapshot)) }
+        #expect(rig.droplet.performMediaTransport(.previousTrack))
+        try await eventually(timeout: .milliseconds(500)) {
+            rig.transport.requests.dropFirst(before).contains(.playback(.previous))
+        }
+        rig.droplet.deactivate()
     }
 
     @Test func readOnlyQueueRowsAreNeverSent() async throws {
@@ -363,6 +389,102 @@ struct BridgeTests {
         rig.transport.finish(throwing: SonoraClientError.protocolMismatch(3))
         try await eventually { rig.droplet.bridge.connection == .protocolMismatch(3) }
         rig.droplet.deactivate()
+    }
+
+    @Test func startingWithSonoraClosedPublishesDisconnectedStatus() async throws {
+        let rig = try Rig()
+        #expect(rig.state.queueStatusMessage == "Sonora is not running.")
+        try await eventually { rig.transport.watchCount == 1 }
+        rig.transport.finish(throwing: SonoraClientError.notRunning)
+        try await eventually { rig.transport.watchCount >= 2 }
+        #expect(rig.state.queueStatusMessage == "Sonora is not running.")
+        rig.droplet.deactivate()
+    }
+
+    @Test func networkOnlyGrantNeverWatchesOrPublishesMedia() async throws {
+        let rig = try Rig(granted: [.networkClient], handler: sonora(current: current(liked: true)))
+        await settle()
+        #expect(rig.transport.watchCount == 0)
+        #expect(rig.droplet.bridge.connection == .mediaAccessNotGranted)
+        #expect(rig.state == .empty)
+        rig.droplet.mediaSessionDidActivate(bundleIdentifier: "dev.nolight.sonora")
+        rig.droplet.trackDidChange(DropletMediaTrack(title: "Song"))
+        rig.droplet.refreshQueue()
+        await settle()
+        #expect(rig.transport.watchCount == 0)
+        #expect(rig.transport.requests.isEmpty)
+        #expect(rig.state == .empty)
+    }
+
+    @Test func delayedFavoriteOnNeverOverwritesLaterFavoriteOff() async throws {
+        let rig = try Rig(handler: sonora())
+        try await rig.connect(current(liked: false))
+        rig.transport.setHandler { request in
+            if request == .like(.on) {
+                try await Task.sleep(for: .milliseconds(120))
+                return .value(.liked(true))
+            }
+            if request == .like(.off) {
+                return .value(.liked(false))
+            }
+            return try await sonora()(request)
+        }
+        rig.droplet.setFavorite(true)
+        rig.droplet.setFavorite(false)
+        #expect(!rig.state.isFavorite)
+        try await eventually { rig.transport.count(.like(.on)) == 1 && rig.transport.count(.like(.off)) == 1 }
+        let likeRequests = rig.transport.requests.filter { if case .like = $0 { true } else { false } }
+        #expect(likeRequests == [.like(.on), .like(.off)])
+        #expect(!rig.state.isFavorite)
+    }
+
+    @Test func delayedReconcileNeverRestoresPreviousTrackAfterWatchUpdate() async throws {
+        let trackA = current(track("Track A"), liked: false)
+        let trackB = current(track("Track B"), liked: true)
+        let rig = try Rig(handler: sonora(current: trackA))
+        try await rig.connect(trackA)
+        rig.transport.setHandler { request in
+            if case .playback(.currentTrack) = request {
+                try await Task.sleep(for: .milliseconds(150))
+                return .value(.current(trackA))
+            }
+            return try await sonora(current: trackA)(request)
+        }
+        rig.droplet.mediaSessionDidActivate(bundleIdentifier: "dev.nolight.sonora")
+        try await eventually { rig.transport.count(.playback(.currentTrack)) == 1 }
+        rig.transport.emit(trackB)
+        try await eventually { rig.droplet.bridge.connection.current?.track.title == "Track B" }
+        try await Task.sleep(for: .milliseconds(220))
+        #expect(rig.droplet.bridge.connection.current?.track.title == "Track B")
+        #expect(rig.state.isFavorite)
+    }
+
+    @Test func lyricsInvalidatedByIdleOrTrackChangeReturnNil() async throws {
+        let obsolete = lyrics(.ready, synced: false, lines: [SonoraLyricsLine(startMs: nil, text: "obsolete", romanized: nil)])
+        let rig = try Rig(handler: { request in
+            if case .lyrics = request {
+                try await Task.sleep(for: .milliseconds(120))
+                return .value(.lyrics(obsolete))
+            }
+            return try await sonora()(request)
+        })
+        try await rig.connect(current(track("Song A")))
+
+        let idleTask = Task { @MainActor in
+            await rig.droplet.fetchLyrics(for: DropletMediaTrack(title: "Song A"))
+        }
+        try await eventually { rig.transport.count(.lyrics) == 1 }
+        rig.transport.emit(nil)
+        #expect(await idleTask.value == nil)
+
+        rig.transport.emit(current(track("Song A")))
+        try await eventually { rig.droplet.bridge.connection.current?.track.title == "Song A" }
+        let trackChangeTask = Task { @MainActor in
+            await rig.droplet.fetchLyrics(for: DropletMediaTrack(title: "Song A"))
+        }
+        try await eventually { rig.transport.count(.lyrics) == 2 }
+        rig.droplet.trackDidChange(DropletMediaTrack(title: "Song B"))
+        #expect(await trackChangeTask.value == nil)
     }
 }
 

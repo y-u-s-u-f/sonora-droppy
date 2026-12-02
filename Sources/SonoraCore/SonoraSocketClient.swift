@@ -71,19 +71,13 @@ public final class SonoraSocketClient: SonoraTransporting, Sendable {
     }
 
     /// `$(getconf DARWIN_USER_TEMP_DIR)sonora.sock`, as Sonora's
-    /// `single.rs` derives it (not `$TMPDIR`); a development build's
-    /// `sonora-dev.sock` when only that one exists.
-    public static func defaultSocketPath(fileManager: FileManager = .default) -> String? {
+    /// `single.rs` derives it (not `$TMPDIR`).
+    public static func defaultSocketPath() -> String? {
         var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
         let length = confstr(_CS_DARWIN_USER_TEMP_DIR, &buffer, buffer.count)
         guard length > 0, length <= buffer.count else { return nil }
         let directory = String(decoding: buffer.prefix(length - 1).map { UInt8(bitPattern: $0) }, as: UTF8.self)
-        let release = directory + "sonora.sock"
-        let development = directory + "sonora-dev.sock"
-        if !fileManager.fileExists(atPath: release), fileManager.fileExists(atPath: development) {
-            return development
-        }
-        return release
+        return directory + "sonora.sock"
     }
 
     // MARK: Exchange

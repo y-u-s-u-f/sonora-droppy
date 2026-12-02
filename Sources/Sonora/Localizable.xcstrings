@@ -1,7 +1,66 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Allow network access in Sonora’s settings." : {
 
+    },
+    "Connected" : {
+
+    },
+    "Connection" : {
+
+    },
+    "Direct playback controls" : {
+
+    },
+    "Media player" : {
+
+    },
+    "Needs an update" : {
+
+    },
+    "No media access" : {
+
+    },
+    "No network access" : {
+
+    },
+    "Not running" : {
+
+    },
+    "Open Sonora" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Playing" : {
+
+    },
+    "Provider" : {
+
+    },
+    "Sends play, skip and seek over Sonora’s socket instead of MediaRemote." : {
+
+    },
+    "Shows Sonora’s autoplay suggestions in Playing Next." : {
+
+    },
+    "Sonora is not running." : {
+
+    },
+    "Sonora lyrics" : {
+
+    },
+    "Suggested tracks in queue" : {
+
+    },
+    "Update Sonora (protocol %u is not supported)." : {
+
+    },
+    "Uses synced lyrics from Sonora before falling back to LRCLIB." : {
+
+    }
   },
   "version" : "1.0"
 }

@@ -140,6 +140,8 @@ public enum SonoraConnectionState: Sendable, Equatable {
     /// The user has not granted the droplet `network-client`, so it never
     /// opens Sonora's socket.
     case networkNotGranted
+    /// The user has not granted `media-read` or `media-transport`.
+    case mediaAccessNotGranted
     /// Sonora is running with nothing loaded.
     case idle
     case loaded(SonoraCurrent)
@@ -152,7 +154,7 @@ public enum SonoraConnectionState: Sendable, Equatable {
     public var isConnected: Bool {
         switch self {
         case .idle, .loaded: return true
-        case .disconnected, .protocolMismatch, .networkNotGranted: return false
+        case .disconnected, .protocolMismatch, .networkNotGranted, .mediaAccessNotGranted: return false
         }
     }
 

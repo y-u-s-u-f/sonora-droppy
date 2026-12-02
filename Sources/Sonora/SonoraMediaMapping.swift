@@ -129,10 +129,16 @@ enum SonoraMediaMapping {
 
     private static func queueStatus(_ connection: SonoraConnectionState, queueError: String?) -> String? {
         switch connection {
-        case .disconnected: return "Sonora is not running."
-        case .networkNotGranted: return "Allow network access in Sonora\u{2019}s settings."
-        case .protocolMismatch(let version): return "Update Sonora (protocol \(version) is not supported)."
-        case .idle, .loaded: return queueError
+        case .disconnected:
+            return String(dropletLocalized: "Sonora is not running.")
+        case .networkNotGranted:
+            return String(dropletLocalized: "Allow network access in Sonora\u{2019}s settings.")
+        case .mediaAccessNotGranted:
+            return nil
+        case .protocolMismatch(let version):
+            return String(format: String(dropletLocalized: "Update Sonora (protocol %u is not supported)."), version)
+        case .idle, .loaded:
+            return queueError
         }
     }
 
