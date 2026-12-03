@@ -26,13 +26,14 @@
   ],
   "icon": "Sonora.icon",
   "creator": {
-    "name": "Sonora Community",
+    "name": "Yusuf Khan",
     "kind": "community",
-    "url": "https://github.com/sonorahq/sonora",
-    "avatar": "Creator.png"
+    "url": "https://gitlab.com/y-u-s-u-f",
+    "avatar": "Creator.png",
+    "gitlab": "y-u-s-u-f"
   },
   "source": {
-    "repository": "https://github.com/sonorahq/sonora",
+    "repository": "https://github.com/y-u-s-u-f/sonora-droppy",
     "license": "MIT"
   },
   "screenshots": [],
